@@ -1,0 +1,346 @@
+Login Admin
+admin@universidade.edu.br
+admin123
+
+BD
+root
+vertrigo
+
+
+https://dash.infinityfree.com/accounts/create/free
+ouvuespi.fwh.is
+Ay5LH5sbbK4O0
+
+Banco de dados
+if0_42020072_fala_uespi
+senha: Ay5LH5sbbK4O0
+
+
+
+
+
+.accessibility-bar
+muda o banner do topo da pagina inicial
+
+.banner {
+Muda o banner secundário da ouvidoria universitaria
+
+
+
+
+1-Ordenar protocolos no dashboard.php
+Trocar "ORDER BY id DESC" por "ORDER BY CAST(protocolo AS UNSIGNED) ASC"
+
+2-Troque a identidade visual das letras para azul institucional.
+No seu style.css, logo no começo existe:
+
+:root {
+    --primary: #000000;
+    --accent: #FFD700;
+    --accent-hover: #E6C200;
+
+Troque por isso:
+:root {
+    --primary: #0056b3;
+    --accent: #4da3ff;
+    --accent-hover: #1e90ff;
+
+    --light: #FFFFFF;
+    --gray-bg: #f8f9fa;
+    --gray-text: #333333;
+
+    --border-radius: 8px;
+    --transition: all 0.3s ease;
+}
+
+
+3- Por logout de senha de login para inatividade:
+
+Tirar no dashboard.php
+require_once 'conexao.php';
+session_start();
+
+if (!isset($_SESSION['usuario_id'])) {
+    header("Location: login.php");
+    exit;
+}
+
+Trocar por isso:
+require_once 'conexao.php';
+
+session_start();
+
+/* =========================================
+   TIMEOUT DE SESSÃO
+========================================= */
+
+$tempo_limite = 1800; // 30 minutos
+
+if(isset($_SESSION['ultimo_acesso'])){
+
+    $tempo = time() - $_SESSION['ultimo_acesso'];
+
+    if($tempo > $tempo_limite){
+
+        session_destroy();
+
+        header("Location: login.php");
+
+        exit;
+    }
+}
+
+/* Atualiza horário do último acesso */
+$_SESSION['ultimo_acesso'] = time();
+
+/* =========================================
+   VERIFICA LOGIN
+========================================= */
+
+if (!isset($_SESSION['usuario_id'])) {
+
+    header("Location: login.php");
+
+    exit;
+}
+
+
+
+///////////////////////////////
+
+Desafio 1: Adicionar um novo status "Em Espera"
+O que o jurado pede:
+
+"Adicione o status 'Em Espera' ao sistema."
+
+Como resolver:
+
+No modal do dashboard:
+
+<option value="Recebido">Recebido</option>
+<option value="Em Análise">Em Análise</option>
+<option value="Em Espera">Em Espera</option>
+<option value="Respondido">Respondido</option>
+<option value="Arquivado">Arquivado</option>
+
+E também no filtro.
+
+Desafio 2: Exibir quantidade de manifestações por status
+O que o jurado pede:
+
+"Mostre quantas demandas estão em análise."
+
+Como resolver:
+$emAnalise = $pdo->query(
+    "SELECT COUNT(*) FROM manifestacoes
+     WHERE status='Em Análise'"
+)->fetchColumn();
+
+Exibir:
+
+<p>Em análise: <?= $emAnalise ?></p>
+Desafio 3: Confirmar antes de arquivar
+O que o jurado pede:
+
+"Peça confirmação antes de arquivar."
+
+Como resolver:
+document.querySelectorAll('.btn-arquivar').forEach(btn => {
+
+    btn.addEventListener('click', function(e){
+
+        if(!confirm('Deseja realmente arquivar?')){
+            e.preventDefault();
+        }
+
+    });
+
+});
+Desafio 4: Destacar protocolos respondidos
+O que o jurado pede:
+
+"Pinte de verde as demandas respondidas."
+
+Como resolver:
+<tr class="<?= $item['status'] == 'Respondido'
+    ? 'linha-respondida'
+    : '' ?>">
+
+CSS:
+
+.linha-respondida{
+    background:#d4edda;
+}
+Desafio 5: Adicionar busca por protocolo
+O que o jurado pede:
+
+"Permita pesquisar um protocolo."
+
+Formulário:
+<input
+    type="text"
+    name="protocolo"
+    placeholder="Pesquisar protocolo">
+
+Consulta:
+
+$protocolo = $_GET['protocolo'] ?? '';
+
+$stmt = $pdo->prepare(
+    "SELECT *
+    FROM manifestacoes
+    WHERE protocolo LIKE ?"
+);
+
+$stmt->execute(["%$protocolo%"]);
+Desafio 6: Mostrar data da manifestação
+O que o jurado pede:
+
+"Mostre quando a demanda foi criada."
+
+Resolver:
+
+Adicionar coluna:
+
+<th>Data</th>
+
+E:
+
+<td>
+<?= date(
+    'd/m/Y H:i',
+    strtotime($item['data_criacao'])
+) ?>
+</td>
+Desafio 7: Salvar modo escuro
+O que o jurado pede:
+
+"Ao atualizar a página o modo escuro deve permanecer."
+
+Resolver:
+if(localStorage.getItem('darkMode') === 'true'){
+    document.body.classList.add('dark-mode');
+}
+
+Ao clicar:
+
+localStorage.setItem(
+    'darkMode',
+    document.body.classList.contains('dark-mode')
+);
+Desafio 8: Adicionar contador de caracteres
+O que o jurado pede:
+
+"Mostre quantos caracteres foram digitados."
+
+HTML:
+
+<textarea id="resposta"></textarea>
+
+<p>
+Caracteres:
+<span id="contador">0</span>
+</p>
+
+JavaScript:
+
+const txt =
+document.getElementById('resposta');
+
+const contador =
+document.getElementById('contador');
+
+txt.addEventListener('input', () => {
+
+    contador.textContent =
+    txt.value.length;
+
+});
+Desafio 9: Impedir respostas vazias
+O que o jurado pede:
+
+"Não permitir resposta com apenas espaços."
+
+PHP:
+
+$resposta = trim($_POST['resposta']);
+
+if(empty($resposta)){
+
+    die("Resposta inválida");
+
+}
+Desafio 10: Mostrar porcentagem de demandas respondidas
+O que o jurado pede:
+
+"Exiba a taxa de resolução."
+
+PHP:
+
+$totM = $pdo->query(
+    "SELECT COUNT(*) FROM manifestacoes"
+)->fetchColumn();
+
+$totR = $pdo->query(
+    "SELECT COUNT(*) FROM manifestacoes
+     WHERE status='Respondido'"
+)->fetchColumn();
+
+$percentual = 0;
+
+if($totM > 0){
+
+    $percentual =
+    round(($totR/$totM)*100, 2);
+
+}
+
+Exibir:
+
+<p>
+Taxa de resolução:
+<?= $percentual ?>%
+</p>
+Desafio avançado (que costuma impressionar)
+
+Jurado:
+
+"Adicione um gráfico mostrando os tipos de manifestações."
+
+Você pode responder:
+
+Criar uma consulta SQL agrupando por tipo:
+SELECT tipo, COUNT(*) total
+FROM manifestacoes
+GROUP BY tipo
+Passar os dados para JavaScript.
+Renderizar usando uma biblioteca como Chart.js.
+
+Isso demonstra conhecimento de banco de dados, PHP, JavaScript e visualização de dados em uma única resposta.
+
+
+///////////////////////////////////////////////
+
+
+
+
+
+
+UPDATE usuarios
+SET senha = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.ogQY1z2zWQ6G7K5W'
+WHERE email = 'admin@universidade.edu.br';
+
+
+Chave de API: https://platform.openai.com/
+proj_Z66xltf0QHQvrKMZGRVvsABq
+
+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
+
+
+
+
+Mudar a cor do menu lateral esquerdo
+CSS/
+
+
+
